@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mestre de Obras Online - Orçamentos e Contratos Profissionais</title>
+    <link rel="stylesheet" href="cloudflare.com">
+    <style>
+        :root {
+            --azul-escuro: #0D2D4F;
+            --laranja: #E8560A;
+            --texto: #333;
+            --branco: #ffffff;
+            --cinza-claro: #f4f7f6;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        
+        body { background-color: var(--cinza-claro); color: var(--texto); line-height: 1.6; }
+
+        header { background: var(--azul-escuro); padding: 20px; text-align: center; border-bottom: 4px solid var(--laranja); }
+        .logo { color: var(--branco); font-size: 24px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+        .logo span { color: var(--laranja); }
+
+        .hero { background: linear-gradient(rgba(13, 45, 79, 0.9), rgba(13, 45, 79, 0.9)), url('unsplash.com');
+                background-size: cover; background-position: center; padding: 80px 20px; text-align: center; color: var(--branco); }
+        
+        .hero h1 { font-size: 2.5rem; margin-bottom: 20px; line-height: 1.2; }
+        .hero p { font-size: 1.2rem; margin-bottom: 30px; opacity: 0.9; max-width: 600px; margin-left: auto; margin-right: auto; }
+
+        .btn-cta { background: var(--laranja); color: var(--branco); padding: 18px 35px; border-radius: 8px; 
+                   text-decoration: none; font-size: 1.2rem; font-weight: bold; display: inline-block;
+                   transition: transform 0.2s, background 0.3s; box-shadow: 0 4px 15px rgba(232, 86, 10, 0.4); }
+        .btn-cta:hover { transform: scale(1.05); background: #ff6a1e; }
+        .sub-cta { display: block; margin-top: 15px; font-size: 0.9rem; opacity: 0.8; }
+
+        .beneficios { padding: 60px 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 30px; max-width: 1100px; margin: 0 auto; }
+        .card { background: var(--branco); padding: 30px; border-radius: 12px; text-align: center; box-shadow: 0 10px 20px rgba(0,0,0,0.05); }
+        .card i { font-size: 40px; color: var(--laranja); margin-bottom: 20px; }
+        .card h3 { margin-bottom: 15px; color: var(--azul-escuro); }
+
+        .prova-social { background: var(--azul-escuro); color: var(--branco); padding: 60px 20px; text-align: center; }
+        .depoimento { max-width: 800px; margin: 0 auto; font-style: italic; font-size: 1.2rem; }
+        .autor { margin-top: 20px; font-weight: bold; color: var(--laranja); font-style: normal; }
+
+        .preco { padding: 60px 20px; text-align: center; }
+        .box-preco { background: var(--branco); border: 3px solid var(--laranja); display: inline-block; padding: 40px; border-radius: 20px; position: relative; }
+        .promo { background: var(--laranja); color: var(--branco); padding: 5px 15px; border-radius: 20px; position: absolute; top: -15px; left: 50%; transform: translateX(-50%); font-weight: bold; }
+        .valor { font-size: 3rem; font-weight: 800; color: var(--azul-escuro); }
+        .valor span { font-size: 1rem; color: #777; }
+
+        footer { background: #111; color: #777; padding: 40px 20px; text-align: center; border-top: 1px solid #333; }
+        
+        @media (max-width: 600px) {
+            .hero h1 { font-size: 1.8rem; }
+            .hero p { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">MESTRE DE <span>OBRAS</span></div>
+    </header>
+
+    <section class="hero">
+        <h1>Pare de perder dinheiro com orçamentos de boca!</h1>
+        <p>Gere orçamentos profissionais e contratos com assinatura digital direto do seu celular em menos de 5 minutos.</p>
+        <a href="app.html" class="btn-cta">COMEÇAR TESTE GRÁTIS</a>
+        <span class="sub-cta"><i class="fa fa-check-circle"></i> Sem compromisso e sem cartão de crédito</span>
+    </section>
+
+    <section class="beneficios">
+        <div class="card">
+            <i class="fa fa-file-invoice-dollar"></i>
+            <h3>Orçamentos em PDF</h3>
+            <p>Mande um documento profissional pelo WhatsApp com sua logo e valores detalhados. Chega de "valor aproximado".</p>
+        </div>
+        <div class="card">
+            <i class="fa fa-signature"></i>
+            <h3>Contratos na Hora</h3>
+            <p>Proteja seu trabalho com contratos gerados automaticamente com campo para assinatura digital. Adeus calotes.</p>
+        </div>
+        <div class="card">
+            <i class="fa fa-mobile-alt"></i>
+            <h3>Direto do Trecho</h3>
+            <p>Não precisa de computador. Cadastre materiais, mão de obra e clientes direto da obra, mesmo sob o sol.</p>
+        </div>
+    </section>
+
+    <section class="prova-social">
+        <div class="depoimento">
+            "Eu levava o dia todo para fazer um orçamento no papel. Agora faço na frente do cliente, ele já vê o valor e fecha na hora. Passa muito mais confiança!"
+        </div>
+        <div class="autor">— José Almeida, Mestre de Obras</div>
+    </section>
+
+    <section class="preco">
+        <div class="box-preco">
+            <div class="promo">OFERTA DE LANÇAMENTO</div>
+            <h3>Plano Profissional</h3>
+            <div class="valor">R$ 19,00<span>/mês</span></div>
+            <p style="margin: 15px 0;">Acesso ilimitado a orçamentos e contratos.</p>
+            <a href="app.html" class="btn-cta" style="padding: 12px 25px; font-size: 1rem;">TESTAR AGORA</a>
+        </div>
+    </section>
+
+    <footer>
+        <p>&copy; 2026 Mestre de Obras Online. Todos os direitos reservados.</p>
+    </footer>
+
+</body>
+</html>

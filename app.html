@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Mestre de Obras v2</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--azul:#0D2D4F;--azul-med:#1A4A7A;--azul-claro:#2E6DAD;--laranja:#E8560A;--laranja-claro:#F47B3A;--laranja-bg:#FFF3EC;--verde:#1A7A3A;--cinza-bg:#F5F5F0;--cinza-borda:#DDDDD8;--texto:#1A1A1A;--texto-sec:#555550}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:var(--cinza-bg);color:var(--texto);min-height:100vh}
+.app{max-width:680px;margin:0 auto;min-height:100vh;background:var(--cinza-bg)}
+.header{background:var(--azul);color:white;padding:14px 18px;display:flex;align-items:center;gap:12px}
+.header-icon{width:42px;height:42px;background:var(--laranja);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.header h1{font-size:18px;font-weight:800}
+.header p{font-size:11px;opacity:.75;margin-top:2px}
+.header-status{margin-left:auto;font-size:11px;display:flex;align-items:center;gap:5px;flex-shrink:0;background:rgba(255,255,255,.1);padding:5px 10px;border-radius:20px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:#4ADE80;flex-shrink:0}
+.status-dot.offline{background:#FCA5A5}
+.status-dot.syncing{background:#FCD34D;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.nav{background:var(--azul-med);display:flex;border-bottom:3px solid var(--laranja)}
+.nav button{flex:1;padding:11px 4px;font-size:12px;font-weight:700;color:rgba(255,255,255,.6);background:none;border:none;cursor:pointer;transition:all .15s;font-family:inherit}
+.nav button.ativo{color:white;background:rgba(232,86,10,.25);border-bottom:3px solid var(--laranja);margin-bottom:-3px}
+.nav button:hover:not(.ativo){color:white;background:rgba(255,255,255,.08)}
+.tela{display:none;padding:16px}
+.tela.visivel{display:block}
+.secao{background:white;border-radius:12px;border:1px solid var(--cinza-borda);padding:14px 16px;margin-bottom:12px}
+.secao-titulo{font-size:12px;font-weight:700;color:var(--azul);text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+label{display:block;font-size:13px;font-weight:600;color:var(--texto-sec);margin-bottom:4px;margin-top:10px}
+label:first-of-type{margin-top:0}
+input,textarea,select{width:100%;padding:11px 12px;border:1.5px solid var(--cinza-borda);border-radius:8px;font-size:14px;color:var(--texto);background:white;transition:border-color .15s;font-family:inherit}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--azul-claro);box-shadow:0 0 0 3px rgba(46,109,173,.12)}
+textarea{resize:vertical;min-height:76px}
+.l2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.l3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.btn{width:100%;padding:14px;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .15s;font-family:inherit}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-laranja{background:var(--laranja);color:white}
+.btn-laranja:hover{background:#C84A08}
+.btn-azul{background:var(--azul);color:white}
+.btn-azul:hover{background:var(--azul-med)}
+.btn-verde{background:var(--verde);color:white}
+.btn-verde:hover{background:#155F2E}
+.btn-outline{background:white;color:var(--azul);border:2px solid var(--azul)}
+.btn-outline:hover{background:var(--azul);color:white}
+.btn-cinza{background:#E5E7EB;color:#374151;border:none}
+.btn-cinza:hover{background:#D1D5DB}
+.btn-sm{padding:8px 14px;font-size:13px;border-radius:7px;width:auto}
+.btn-remover{background:#FEE2E2;color:#B91C1C;border:none;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:12px;font-weight:600;flex-shrink:0}
+.item-lista{background:var(--cinza-bg);border:1px solid var(--cinza-borda);border-radius:8px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.item-lista-info{font-size:13px;flex:1}
+.item-lista-nome{font-weight:600}
+.item-lista-detalhe{color:var(--texto-sec);margin-top:2px}
+.item-lista-valor{font-weight:700;color:var(--azul-claro);font-size:14px;white-space:nowrap;margin:0 8px}
+.total-box{background:var(--azul);border-radius:12px;padding:16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;color:white;flex-wrap:wrap;gap:12px}
+.t-label{font-size:11px;opacity:.8;margin-bottom:4px}
+.t-valor{font-size:28px;font-weight:800}
+.total-box-sub{display:flex;gap:16px}
+.sub-item{text-align:center}
+.sl{font-size:11px;opacity:.7}
+.sv{font-size:14px;font-weight:700}
+.grid-orc{display:grid;gap:10px}
+.card-orc{background:white;border-radius:12px;border:1px solid var(--cinza-borda);padding:14px 16px;cursor:pointer;transition:all .15s}
+.card-orc:hover{border-color:var(--azul-claro);box-shadow:0 3px 12px rgba(0,0,0,.1)}
+.card-orc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.card-orc-nome{font-weight:700;font-size:15px}
+.card-orc-valor{font-weight:800;font-size:17px;color:var(--laranja);white-space:nowrap}
+.card-orc-desc{font-size:13px;color:var(--texto-sec);margin-top:5px}
+.card-orc-rodape{font-size:11px;color:var(--texto-sec);margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-laranja{background:var(--laranja-bg);color:#92400E}
+.badge-sync{background:#D1FAE5;color:#065F46}
+.badge-local{background:#FEF3C7;color:#92400E}
+.form-add{background:var(--laranja-bg);border:1.5px dashed var(--laranja-claro);border-radius:10px;padding:14px;margin-top:10px}
+.form-add-titulo{font-size:13px;font-weight:700;color:var(--laranja);margin-bottom:10px}
+.step-indicator{display:flex;gap:8px;margin-bottom:16px;align-items:center}
+.step{flex:1;height:5px;background:var(--cinza-borda);border-radius:3px;transition:background .3s}
+.step.completo{background:var(--laranja)}
+.step-label{font-size:12px;color:var(--texto-sec);white-space:nowrap}
+.empty-state{text-align:center;padding:48px 20px;color:var(--texto-sec)}
+.empty-icon{font-size:52px;margin-bottom:14px}
+.empty-state h3{font-size:17px;font-weight:700;color:var(--azul);margin-bottom:8px}
+.empty-state p{font-size:14px;line-height:1.6}
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.55);z-index:200;overflow-y:auto;padding:16px}
+.modal-box{background:white;max-width:620px;margin:0 auto;border-radius:14px;overflow:hidden}
+.modal-header{background:var(--azul);color:white;padding:16px 20px;display:flex;justify-content:space-between;align-items:center}
+.modal-header h2{font-size:16px;font-weight:700}
+.modal-fechar{background:none;border:none;color:white;font-size:24px;cursor:pointer;line-height:1;padding:0 4px}
+.modal-corpo{padding:16px}
+.contrato-wrap{background:white;border:2px solid var(--cinza-borda);border-radius:10px;padding:22px;font-family:Georgia,serif;font-size:13px;line-height:1.8;color:var(--texto)}
+.contrato-wrap h2{font-size:16px;text-align:center;margin-bottom:4px;font-family:'Segoe UI',sans-serif;font-weight:800;color:var(--azul)}
+.c-sub{text-align:center;font-size:12px;color:var(--texto-sec);margin-bottom:16px;font-family:'Segoe UI',sans-serif;border-bottom:1px solid var(--cinza-borda);padding-bottom:12px}
+.contrato-wrap p{margin-bottom:10px}
+.assin-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:28px}
+.assin-campo{text-align:center}
+.assin-label{font-size:11px;color:var(--texto-sec);font-family:'Segoe UI',sans-serif;margin-top:6px}
+.assin-canvas-wrap{border:2px dashed var(--cinza-borda);border-radius:8px;overflow:hidden;cursor:crosshair;background:#FAFAFA;margin-bottom:8px;touch-action:none}
+.assin-canvas-wrap canvas{display:block;width:100%;height:130px;touch-action:none}
+.assin-btns{display:flex;gap:8px;justify-content:center;margin-bottom:8px}
+.assin-btn{background:#F1F5F9;border:1px solid var(--cinza-borda);border-radius:6px;padding:6px 14px;font-size:12px;cursor:pointer;font-family:inherit;font-weight:600}
+.assin-btn-ok{background:#D1FAE5;color:#065F46;border-color:#A7F3D0}
+.assin-ok-msg{font-size:12px;color:#065F46;font-weight:700;margin-bottom:8px}
+.tab-group{display:flex;gap:2px;background:var(--cinza-bg);border-radius:8px;padding:3px;margin-bottom:12px}
+.tab-btn{flex:1;padding:9px;font-size:13px;font-weight:600;border:none;border-radius:6px;cursor:pointer;background:none;color:var(--texto-sec);font-family:inherit}
+.tab-btn.ativo{background:white;color:var(--azul);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.config-box{background:#EFF6FF;border:1.5px solid #BFDBFE;border-radius:10px;padding:14px;margin-bottom:12px}
+.config-box-titulo{font-size:13px;font-weight:700;color:#1E40AF;margin-bottom:10px}
+.config-status{font-size:12px;padding:8px 12px;border-radius:8px;margin-top:8px;font-weight:600}
+.cs-ok{background:#D1FAE5;color:#065F46}
+.cs-erro{background:#FEE2E2;color:#B91C1C}
+.cs-info{background:#FEF3C7;color:#92400E}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1A1A1A;color:white;padding:12px 20px;border-radius:10px;font-size:14px;font-weight:600;z-index:999;display:none;max-width:90%;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+.toast.show{display:block;animation:slideUp .3s ease}
+@keyframes slideUp{from{opacity:0;transform:translateX(-50%) translateY(20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+.spinner{display:inline-block;width:16px;height:16px;border:2.5px solid rgba(255,255,255,.4);border-top-color:white;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+pre{white-space:pre-wrap;word-break:break-all}
+@media(max-width:500px){
+  .l2{grid-template-columns:1fr}
+  .l3{grid-template-columns:1fr 1fr}
+  .l3>div:first-child{grid-column:span 2}
+  .total-box{flex-direction:column}
+  .assin-grid{grid-template-columns:1fr;gap:16px}
+}
+@media print{body>*{display:none!important}#print-zone{display:block!important;padding:24px}}
+#print-zone{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+
+<div class="header">
+  <div class="header-icon">🏗️</div>
+  <div><h1>Mestre de Obras</h1><p>Orçamentos e contratos para pedreiros</p></div>
+  <div class="header-status" id="header-status">
+    <div class="status-dot offline" id="status-dot"></div>
+    <span id="status-texto">Local</span>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="ativo" onclick="mostrarTela('lista')">📋 Orçamentos</button>
+  <button onclick="mostrarTela('novo');resetarForm()">➕ Novo</button>
+  <button onclick="mostrarTela('contrato')">📄 Contrato</button>
+  <button onclick="mostrarTela('config')">⚙️ Config</button>
+</div>
+
+<!-- PAYWALL / BLOQUEIO -->
+<div id="tela-paywall" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:#0D2D4F; z-index:500; overflow-y:auto;">
+  <div style="max-width:420px; margin:0 auto; padding:32px 20px;">
+    <div style="text-align:center; margin-bottom:28px;">
+      <div style="width:64px;height:64px;background:#E8560A;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 16px;">🏗️</div>
+      <h2 style="color:white;font-size:22px;font-weight:800;margin-bottom:8px;">Mestre de Obras</h2>
+      <p style="color:rgba(255,255,255,.7);font-size:14px;" id="pw-subtitulo">Seu período de teste terminou</p>
+    </div>
+    <div style="background:rgba(255,255,255,.08);border-radius:14px;padding:20px;margin-bottom:20px;">
+      <div style="color:white;font-size:15px;font-weight:700;margin-bottom:14px;">📦 Assinatura Mensal</div>
+      <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:8px;">
+        <span style="font-size:36px;font-weight:800;color:#F47B3A;">R$ 19</span>
+        <span style="color:rgba(255,255,255,.6);font-size:14px;">/mês</span>
+      </div>
+      <div style="color:rgba(255,255,255,.7);font-size:13px;line-height:1.7;">
+        ✅ Orçamentos ilimitados<br>
+        ✅ Contratos em PDF<br>
+        ✅ Assinatura digital<br>
+        ✅ Envio pelo WhatsApp<br>
+        ✅ Histórico completo
+      </div>
+    </div>
+    <div style="background:#E8560A;border-radius:14px;padding:18px;margin-bottom:16px;">
+      <div style="color:white;font-size:14px;font-weight:700;margin-bottom:10px;">💸 Pague via Pix e continue usando</div>
+      <div style="background:white;border-radius:10px;padding:14px;display:flex;gap:12px;align-items:center;">
+        <div style="flex-shrink:0;">
+          <svg width="72" height="72" viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg">
+            <rect width="72" height="72" fill="white"/>
+            <g fill="black">
+              <rect x="4" y="4" width="24" height="24"/><rect x="6" y="6" width="20" height="20" fill="white"/><rect x="8" y="8" width="16" height="16"/>
+              <rect x="44" y="4" width="24" height="24"/><rect x="46" y="6" width="20" height="20" fill="white"/><rect x="48" y="8" width="16" height="16"/>
+              <rect x="4" y="44" width="24" height="24"/><rect x="6" y="46" width="20" height="20" fill="white"/><rect x="8" y="48" width="16" height="16"/>
+              <rect x="32" y="4" width="4" height="4"/><rect x="36" y="8" width="4" height="4"/><rect x="32" y="12" width="8" height="4"/>
+              <rect x="32" y="20" width="4" height="4"/><rect x="36" y="16" width="4" height="4"/><rect x="40" y="20" width="4" height="4"/>
+              <rect x="44" y="32" width="4" height="4"/><rect x="48" y="36" width="8" height="4"/><rect x="56" y="32" width="4" height="4"/>
+              <rect x="60" y="36" width="4" height="4"/><rect x="56" y="40" width="8" height="4"/><rect x="44" y="44" width="4" height="4"/>
+              <rect x="48" y="48" width="4" height="4"/><rect x="52" y="44" width="4" height="4"/><rect x="60" y="48" width="4" height="4"/>
+              <rect x="44" y="52" width="8" height="4"/><rect x="56" y="56" width="8" height="4"/>
+              <rect x="4" y="32" width="4" height="4"/><rect x="8" y="36" width="4" height="4"/><rect x="12" y="32" width="4" height="4"/>
+              <rect x="16" y="36" width="4" height="4"/><rect x="4" y="40" width="8" height="4"/><rect x="20" y="32" width="4" height="4"/>
+              <rect x="24" y="36" width="4" height="4"/><rect x="20" y="40" width="8" height="4"/>
+              <rect x="32" y="32" width="4" height="4"/><rect x="36" y="32" width="4" height="4"/><rect x="32" y="36" width="8" height="4"/>
+              <rect x="32" y="44" width="4" height="4"/><rect x="36" y="48" width="4" height="4"/><rect x="32" y="52" width="4" height="4"/>
+              <rect x="36" y="56" width="4" height="4"/><rect x="32" y="60" width="8" height="4"/>
+            </g>
+          </svg>
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:11px;color:#555;margin-bottom:3px;">Chave Pix</div>
+          <div style="font-size:14px;font-weight:700;color:#0D2D4F;word-break:break-all;" id="pw-chave-pix">Configure em ⚙️ Config</div>
+          <div style="font-size:11px;color:#888;margin-top:4px;">Motivo: Mestre de Obras assinatura</div>
+        </div>
+      </div>
+    </div>
+    <div style="background:rgba(255,255,255,.08);border-radius:14px;padding:16px;margin-bottom:16px;">
+      <div style="color:white;font-size:14px;font-weight:700;margin-bottom:10px;">🔑 Já pagou? Digite o código</div>
+      <input type="text" id="pw-codigo" placeholder="Ex: MESTRE2024" style="width:100%;padding:13px;border-radius:10px;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:white;font-size:16px;text-align:center;text-transform:uppercase;letter-spacing:2px;font-family:inherit;margin-bottom:10px;">
+      <button onclick="ativarCodigo()" style="width:100%;padding:14px;background:#E8560A;border:none;border-radius:10px;color:white;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;">✅ Ativar agora</button>
+      <div id="pw-erro" style="display:none;color:#FCA5A5;font-size:13px;text-align:center;margin-top:8px;">Código inválido. Verifique e tente novamente.</div>
+    </div>
+    <p style="color:rgba(255,255,255,.5);font-size:12px;text-align:center;line-height:1.6;">
+      Após pagar, envie o comprovante pelo WhatsApp.<br>Você recebe o código de ativação na hora.
+    </p>
+    <div id="pw-dias-restantes" style="display:none;margin-top:16px;">
+      <div style="background:rgba(74,222,128,.15);border:1px solid rgba(74,222,128,.3);border-radius:10px;padding:12px;text-align:center;">
+        <span style="color:#4ADE80;font-size:14px;font-weight:700;" id="pw-dias-txt"></span>
+      </div>
+      <button onclick="fecharPaywall()" style="width:100%;padding:13px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:10px;color:white;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:10px;">Continuar usando o período de teste →</button>
+    </div>
+  </div>
+</div>
+
+<!-- LISTA -->
+<div id="tela-lista" class="tela visivel">
+  <div id="banner-trial" style="display:none;background:#FFF3EC;border:1.5px solid #F47B3A;border-radius:10px;padding:12px 14px;margin-bottom:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-size:13px;font-weight:700;color:#E8560A;" id="banner-trial-titulo">⏳ Teste grátis</div>
+        <div style="font-size:12px;color:#92400E;margin-top:2px;" id="banner-trial-sub">Remaining days</div>
+      </div>
+      <button onclick="mostrarPaywall(false)" style="background:#E8560A;border:none;border-radius:8px;color:white;font-size:12px;font-weight:700;padding:7px 12px;cursor:pointer;font-family:inherit;">Assinar R$19/mês</button>
+    </div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <p style="font-size:13px;color:var(--texto-sec)" id="contagem-orc">0 orçamentos</p>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-cinza btn-sm" id="btn-sync" onclick="syncTodos()" title="Sincronizar nuvem">☁️ Sync</button>
+      <button class="btn btn-laranja btn-sm" onclick="novoComVerificacao()">+ Novo</button>
+    </div>
+  </div>
+  <div class="grid-orc" id="lista-orcamentos"></div>
+</div>
+
+<!-- NOVO -->
+<div id="tela-novo" class="tela">
+  <div class="step-indicator">
+    <span class="step-label">Etapa:</span>
+    <div class="step completo" id="step1"></div>
+    <div class="step" id="step2"></div>
+    <div class="step" id="step3"></div>
+  </div>
+  <div id="etapa1">
+    <div class="secao">
+      <div class="secao-titulo">👤 Dados do Cliente</div>
+      <label>Nome completo *</label><input type="text" id="cli-nome" placeholder="Ex: José da Silva">
+      <label>Telefone / WhatsApp *</label><input type="tel" id="cli-tel" placeholder="(99) 99999-9999">
+      <label>Endereço da obra</label><input type="text" id="cli-end" placeholder="Rua, número, bairro, cidade">
+    </div>
+    <div class="secao">
+      <div class="secao-titulo">🏠 Descrição do Serviço</div>
+      <label>Descreva o serviço *</label>
+      <textarea id="serv-desc" placeholder="Ex: Construção de muro de alvenaria 20m², reboco e pintura..."></textarea>
+      <div class="l2" style="margin-top:10px">
+        <div><label>Prazo de entrega</label><input type="date" id="serv-prazo"></div>
+        <div><label>Pagamento</label>
+          <select id="serv-pgto">
+            <option>À combinar</option><option>À vista</option>
+            <option value="50% entrada + 50% entrega">50% + 50%</option>
+            <option value="30% entrada + 70% entrega">30% + 70%</option>
+            <option>Parcelado</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-laranja" onclick="irEtapa2()">Próximo: Mão de Obra →</button>
+  </div>
+  <div id="etapa2" style="display:none">
+    <div class="secao">
+      <div class="secao-titulo">👷 Mão de Obra</div>
+
+      <!-- SELETOR DE MODO -->
+      <div style="display:flex;gap:6px;margin-bottom:14px;background:var(--cinza-bg);border-radius:8px;padding:3px;">
+        <button id="modo-btn-diaria" onclick="setModoMO('diaria')" style="flex:1;padding:9px;font-size:13px;font-weight:700;border:none;border-radius:6px;cursor:pointer;background:var(--laranja);color:white;font-family:inherit;transition:all .15s;">📅 Por Diária</button>
+        <button id="modo-btn-empreitada" onclick="setModoMO('empreitada')" style="flex:1;padding:9px;font-size:13px;font-weight:700;border:none;border-radius:6px;cursor:pointer;background:none;color:var(--texto-sec);font-family:inherit;transition:all .15s;">🏗️ Empreitada</button>
+      </div>
+
+      <div id="lista-mo"><p style="font-size:13px;color:var(--texto-sec);margin-bottom:8px">Nenhum item ainda.</p></div>
+
+      <!-- FORM DIÁRIA -->
+      <div class="form-add" id="form-diaria">
+        <div class="form-add-titulo">+ Adicionar serviço por diária</div>
+        <label>Tipo de serviço</label>
+        <select id="mo-tipo-sel" onchange="moTipoSel()" style="margin-bottom:6px">
+          <option value="">-- Selecione ou digite abaixo --</option>
+          <option>Pedreiro</option>
+          <option>Servente</option>
+          <option>Pintor</option>
+          <option>Eletricista</option>
+          <option>Encanador</option>
+          <option>Azulejista</option>
+          <option>Gesseiro</option>
+          <option>Carpinteiro</option>
+          <option>Armador</option>
+          <option value="outro">Outro (digitar)</option>
+        </select>
+        <input type="text" id="mo-tipo" placeholder="Ou digite o tipo de serviço..." style="margin-bottom:0">
+        <div class="l2" style="margin-top:8px">
+          <div><label>Qtd / dias</label><input type="number" id="mo-qtd" placeholder="5" min="0.5" step="0.5" oninput="calcPreviewMO()"></div>
+          <div><label>Valor por dia (R$)</label><input type="number" id="mo-valor" placeholder="250,00" min="0" step="0.01" oninput="calcPreviewMO()"></div>
+        </div>
+        <div id="preview-mo" style="display:none;background:var(--azul);color:white;border-radius:8px;padding:10px 14px;margin-top:10px;display:none;justify-content:space-between;align-items:center;">
+          <span style="font-size:13px;opacity:.85">Subtotal</span>
+          <span style="font-size:18px;font-weight:800" id="preview-mo-val">R$ 0,00</span>
+        </div>
+        <button class="btn btn-laranja" style="margin-top:10px" onclick="addMO()">+ Adicionar</button>
+      </div>
+
+      <!-- FORM EMPREITADA -->
+      <div class="form-add" id="form-empreitada" style="display:none">
+        <div class="form-add-titulo">🏗️ Empreitada — valor fechado da obra</div>
+        <p style="font-size:12px;color:#92400E;margin-bottom:10px;line-height:1.5">Na empreitada você fecha um valor total pelo serviço completo, sem contar diárias.</p>
+        <label>Descrição do serviço empreitado</label>
+        <input type="text" id="emp-desc" placeholder="Ex: Construção muro 20m² completo, Reboco total...">
+        <label>Valor total da empreitada (R$)</label>
+        <input type="number" id="emp-valor" placeholder="Ex: 4500,00" min="0" step="0.01" oninput="calcPreviewEmp()">
+        <div id="preview-emp" style="display:none;background:var(--azul);color:white;border-radius:8px;padding:10px 14px;margin-top:10px;justify-content:space-between;align-items:center;">
+          <span style="font-size:13px;opacity:.85">💰 Valor da empreitada</span>
+          <span style="font-size:18px;font-weight:800" id="preview-emp-val">R$ 0,00</span>
+        </div>
+        <button class="btn btn-laranja" style="margin-top:10px" onclick="addEmpreitada()">+ Adicionar empreitada</button>
+      </div>
+    </div>
+
+    <!-- TOTAL PARCIAL MO -->
+    <div id="total-mo-box" style="display:none;background:var(--azul-med);border-radius:10px;padding:12px 16px;margin-bottom:12px;color:white;display:none;justify-content:space-between;align-items:center">
+      <span style="font-size:13px;opacity:.85">Total mão de obra</span>
+      <span style="font-size:20px;font-weight:800" id="total-mo-val">R$ 0,00</span>
+    </div>
+
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-outline" style="flex:0 0 110px" onclick="irEtapa1()">← Voltar</button>
+      <button class="btn btn-laranja" onclick="irEtapa3()">Próximo: Materiais →</button>
+    </div>
+  </div>
+  <div id="etapa3" style="display:none">
+    <div class="secao">
+      <div class="secao-titulo">🧱 Materiais</div>
+      <div id="lista-mat"><p style="font-size:13px;color:var(--texto-sec);margin-bottom:8px">Nenhum material ainda.</p></div>
+      <div class="form-add">
+        <div class="form-add-titulo">+ Adicionar material</div>
+        <label>Nome do material</label><input type="text" id="mat-nome" placeholder="Ex: Cimento, Areia...">
+        <div class="l3" style="margin-top:8px">
+          <div><label>Quantidade</label><input type="number" id="mat-qtd" placeholder="20" min="0.01" step="0.01"></div>
+          <div><label>Unidade</label>
+            <select id="mat-un"><option>sc</option><option>m³</option><option>m²</option><option>m</option><option>un</option><option>kg</option><option>L</option><option>cx</option></select>
+          </div>
+          <div><label>Valor unit. (R$)</label><input type="number" id="mat-valor" placeholder="32,00" min="0" step="0.01"></div>
+        </div>
+        <button class="btn btn-laranja" style="margin-top:10px" onclick="addMat()">+ Adicionar</button>
+      </div>
+    </div>
+    <div id="total-box" class="total-box" style="display:none">
+      <div><div class="t-label">💰 VALOR TOTAL DO ORÇAMENTO</div><div class="t-valor" id="total-geral">R$ 0,00</div></div>
+      <div class="total-box-sub">
+        <div class="sub-item"><div class="sl">Mão de obra</div><div class="sv" id="sub-mo">R$ 0</div></div>
+        <div class="sub-item"><div class="sl">Empreitada</div><div class="sv" id="sub-emp">R$ 0</div></div>
+        <div class="sub-item"><div class="sl">Materiais</div><div class="sv" id="sub-mat">R$ 0</div></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:10px">
+      <button class="btn btn-outline" style="flex:0 0 110px" onclick="irEtapa2()">← Voltar</button>
+      <button class="btn btn-laranja" id="btn-salvar" onclick="salvarOrc()">💾 Salvar Orçamento</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONTRATO -->
+<div id="tela-contrato" class="tela">
+  <div id="sem-orc-sel" class="empty-state">
+    <div class="empty-icon">📄</div>
+    <h3>Nenhum orçamento selecionado</h3>
+    <p>Vá em "Orçamentos", abra um e clique em "Gerar Contrato".</p>
+    <button class="btn btn-azul" style="margin-top:16px;width:auto;padding:12px 28px" onclick="mostrarTela('lista')">Ver Orçamentos</button>
+  </div>
+  <div id="cont-conteudo" style="display:none">
+    <div class="secao">
+      <div class="secao-titulo">👷 Seus Dados (Profissional)</div>
+      <label>Nome completo</label><input type="text" id="prof-nome" placeholder="Ex: João Pereira dos Santos">
+      <div class="l2">
+        <div><label>CPF</label><input type="text" id="prof-cpf" placeholder="000.000.000-00"></div>
+        <div><label>Telefone</label><input type="tel" id="prof-tel" placeholder="(99) 99999-9999"></div>
+      </div>
+    </div>
+    <div class="tab-group">
+      <button class="tab-btn ativo" id="tab-cont" onclick="mudarTab('cont')">📄 Contrato</button>
+      <button class="tab-btn" id="tab-ass" onclick="mudarTab('ass')">✍️ Assinatura Digital</button>
+    </div>
+    <!-- TAB CONTRATO -->
+    <div id="painel-cont">
+      <button class="btn btn-azul" onclick="gerarContratoHTML()" style="margin-bottom:12px">📋 Gerar Contrato</button>
+      <div id="area-contrato" style="display:none">
+        <div class="contrato-wrap" id="texto-contrato"></div>
+        <div style="display:grid;gap:10px;margin-top:12px">
+          <button class="btn btn-verde" onclick="enviarWpp()">📱 Enviar via WhatsApp</button>
+          <button class="btn btn-laranja" onclick="gerarPDF(false)">📄 Baixar PDF</button>
+          <button class="btn btn-azul" onclick="imprimirContrato()">🖨️ Imprimir</button>
+        </div>
+      </div>
+    </div>
+    <!-- TAB ASSINATURA -->
+    <div id="painel-ass" style="display:none">
+      <div class="secao">
+        <div class="secao-titulo">✍️ Assinatura — Profissional</div>
+        <p style="font-size:13px;color:var(--texto-sec);margin-bottom:10px">Assine com o dedo ou mouse:</p>
+        <div class="assin-canvas-wrap"><canvas id="canvas-prof"></canvas></div>
+        <div class="assin-btns">
+          <button class="assin-btn" onclick="limparPad('prof')">🗑️ Limpar</button>
+          <button class="assin-btn assin-btn-ok" onclick="salvarPad('prof')">✅ Salvar</button>
+        </div>
+        <div id="ok-prof" style="display:none" class="assin-ok-msg">✅ Assinatura do profissional salva!</div>
+      </div>
+      <div class="secao">
+        <div class="secao-titulo">✍️ Assinatura — Cliente</div>
+        <p style="font-size:13px;color:var(--texto-sec);margin-bottom:10px">Cliente assina aqui:</p>
+        <div class="assin-canvas-wrap"><canvas id="canvas-cli"></canvas></div>
+        <div class="assin-btns">
+          <button class="assin-btn" onclick="limparPad('cli')">🗑️ Limpar</button>
+          <button class="assin-btn assin-btn-ok" onclick="salvarPad('cli')">✅ Salvar</button>
+        </div>
+        <div id="ok-cli" style="display:none" class="assin-ok-msg">✅ Assinatura do cliente salva!</div>
+      </div>
+      <button class="btn btn-laranja" onclick="gerarPDF(true)">📄 Gerar PDF com Assinaturas</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIG -->
+<div id="tela-config" class="tela">
+  <div class="secao">
+    <div class="secao-titulo">☁️ Banco de Dados na Nuvem (Supabase)</div>
+    <div class="config-box">
+      <div class="config-box-titulo">🔑 Configurar Supabase (Gratuito)</div>
+      <p style="font-size:12px;color:#1E40AF;margin-bottom:10px;line-height:1.6">
+        1. Acesse <strong>supabase.com</strong> e crie uma conta gratuita<br>
+        2. Crie um novo projeto<br>
+        3. Vá em <strong>Settings → API</strong> e copie a URL e a Anon Key<br>
+        4. Cole abaixo e clique em Conectar
+      </p>
+      <label>URL do Projeto</label>
+      <input type="url" id="sb-url" placeholder="https://xxxxxxxxxxx.supabase.co">
+      <label>Chave Anon (anon key)</label>
+      <input type="text" id="sb-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+      <button class="btn btn-azul" style="margin-top:12px" onclick="conectarSB()">🔌 Conectar ao Supabase</button>
+      <div id="sb-status" style="display:none"></div>
+    </div>
+    <div id="sql-box" style="display:none">
+      <p style="font-size:12px;color:var(--texto-sec);margin-bottom:8px;font-weight:600">📋 Cole este SQL no Supabase (menu "SQL Editor") e clique em Run:</p>
+      <pre style="background:#1E293B;color:#94A3B8;padding:14px;border-radius:8px;font-size:11px;line-height:1.6">CREATE TABLE IF NOT EXISTS orcamentos (
+  id            TEXT PRIMARY KEY,
+  created_at    TIMESTAMP DEFAULT NOW(),
+  cliente_nome  TEXT NOT NULL,
+  cliente_tel   TEXT,
+  cliente_end   TEXT,
+  servico_desc  TEXT,
+  servico_prazo TEXT,
+  servico_pgto  TEXT,
+  total_mo      NUMERIC DEFAULT 0,
+  total_mat     NUMERIC DEFAULT 0,
+  total         NUMERIC DEFAULT 0,
+  mao_de_obra   JSONB DEFAULT '[]',
+  materiais     JSONB DEFAULT '[]',
+  assin_prof    TEXT,
+  assin_cli     TEXT
+);
+ALTER TABLE orcamentos DISABLE ROW LEVEL SECURITY;</pre>
+    </div>
+  </div>
+  <div class="secao">
+    <div class="secao-titulo">👤 Seus Dados Padrão</div>
+    <label>Seu nome</label><input type="text" id="pref-nome" placeholder="Ex: João Pereira dos Santos">
+    <div class="l2" style="margin-top:0">
+      <div><label>CPF</label><input type="text" id="pref-cpf" placeholder="000.000.000-00"></div>
+      <div><label>Telefone</label><input type="tel" id="pref-tel" placeholder="(99) 99999-9999"></div>
+    </div>
+    <button class="btn btn-azul" style="margin-top:12px" onclick="salvarPrefs()">💾 Salvar Dados</button>
+  </div>
+  <div class="secao">
+    <div class="secao-titulo">🔑 Sua Chave Pix (para receber)</div>
+    <label>Chave Pix (CPF, e-mail ou telefone)</label>
+    <input type="text" id="pref-pix" placeholder="Ex: 123.456.789-00 ou seu@email.com">
+    <label>Código secreto de ativação</label>
+    <input type="text" id="pref-codigo" placeholder="Ex: MESTRE2024" style="text-transform:uppercase;letter-spacing:2px;">
+    <p style="font-size:12px;color:var(--texto-sec);margin-top:6px;line-height:1.5">Este código você envia ao pedreiro pelo WhatsApp após confirmar o Pix. Ele digita aqui no app e se libera por 30 dias.</p>
+    <button class="btn btn-azul" style="margin-top:12px" onclick="salvarPrefs()">💾 Salvar tudo</button>
+  </div>
+  <div class="secao">
+    <div class="secao-titulo">⚙️ Modo dono do app</div>
+    <p style="font-size:13px;color:var(--texto-sec);margin-bottom:12px">Use para testar o sistema de cobrança ou liberar algum usuário manualmente.</p>
+    <div style="display:grid;gap:10px;">
+      <button class="btn btn-cinza" onclick="simularFimTeste()">🧪 Simular fim do teste (ver tela de bloqueio)</button>
+      <button class="btn btn-cinza" onclick="resetarTrial()">🔄 Resetar trial (voltar 7 dias grátis)</button>
+      <button class="btn btn-verde" onclick="liberarManual()">🔓 Liberar app por 30 dias (manual)</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- fim .app -->
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="fecharModalFundo(event)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2 id="modal-titulo">Orçamento</h2>
+      <button class="modal-fechar" onclick="fecharModal()">×</button>
+    </div>
+    <div class="modal-corpo" id="modal-conteudo"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="print-zone"></div>
+
+<script>
+// ── ESTADO ──────────────────────────────
+let orcs = [];
+let orcAtual = { maoDeObra: [], empreitadas: [], materiais: [] };
+let orcSel = null;
+let sbClient = null;
+let pads = {};
+let assinSalva = { prof: null, cli: null };
+let modoMO = 'diaria';
+
+// ── UTILS ───────────────────────────────
+const $ = id => document.getElementById(id);
+function fmtR(v){return 'R$\u00a0'+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function toast(msg,dur=3000){const e=$('toast');e.textContent=msg;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),dur)}
+
+// ── NAV ─────────────────────────────────
+function mostrarTela(id){
+  document.querySelectorAll('.tela').forEach(t=>t.classList.remove('visivel'));
+  $('tela-'+id).classList.add('visivel');
+  document.querySelectorAll('.nav button').forEach((b,i)=>b.classList.toggle('ativo',['lista','novo','contrato','config'][i]===id));
+  if(id==='lista')renderLista();
+  if(id==='config')carregarPrefs();
+}
+
+// ── STEPS ───────────────────────────────
+function setSteps(n){for(let i=1;i<=3;i++)$('step'+i).classList.toggle('completo',i<=n)}
+function irEtapa1(){['etapa2','etapa3'].forEach(e=>$(e).style.display='none');$('etapa1').style.display='block';setSteps(1)}
+function irEtapa2(){if(!val1())return;['etapa1','etapa3'].forEach(e=>$(e).style.display='none');$('etapa2').style.display='block';setSteps(2);renderMO()}
+function irEtapa3(){['etapa1','etapa2'].forEach(e=>$(e).style.display='none');$('etapa3').style.display='block';setSteps(3);renderMat();calcTotal()}
+function val1(){if(!$('cli-nome').value.trim()){alert('Informe o nome do cliente.');return false}if(!$('serv-desc').value.trim()){alert('Descreva o serviço.');return false}return true}
+function resetarForm(){
+  orcAtual={maoDeObra:[],empreitadas:[],materiais:[]};
+  ['cli-nome','cli-tel','cli-end','serv-desc','serv-prazo'].forEach(id=>{if($(id))$(id).value=''});
+  $('serv-pgto').selectedIndex=0;
+  modoMO='diaria'; setModoMO('diaria');
+  irEtapa1();
+}
+
+// ── MODO MÃO DE OBRA ────────────────────
+function setModoMO(modo){
+  modoMO = modo;
+  $('modo-btn-diaria').style.background = modo==='diaria' ? 'var(--laranja)' : 'none';
+  $('modo-btn-diaria').style.color = modo==='diaria' ? 'white' : 'var(--texto-sec)';
+  $('modo-btn-empreitada').style.background = modo==='empreitada' ? 'var(--laranja)' : 'none';
+  $('modo-btn-empreitada').style.color = modo==='empreitada' ? 'white' : 'var(--texto-sec)';
+  $('form-diaria').style.display = modo==='diaria' ? 'block' : 'none';
+  $('form-empreitada').style.display = modo==='empreitada' ? 'block' : 'none';
+}
+
+function moTipoSel(){
+  const v = $('mo-tipo-sel').value;
+  if(v && v !== 'outro') $('mo-tipo').value = v;
+  else if(v === 'outro') { $('mo-tipo').value=''; $('mo-tipo').focus(); }
+}
+
+function calcPreviewMO(){
+  const q=parseFloat($('mo-qtd').value), v=parseFloat($('mo-valor').value);
+  const box=$('preview-mo');
+  if(!isNaN(q)&&!isNaN(v)&&q>0&&v>0){
+    box.style.display='flex'; $('preview-mo-val').textContent=fmtR(q*v);
+  } else { box.style.display='none'; }
+}
+
+function calcPreviewEmp(){
+  const v=parseFloat($('emp-valor').value);
+  const box=$('preview-emp');
+  if(!isNaN(v)&&v>0){
+    box.style.display='flex'; $('preview-emp-val').textContent=fmtR(v);
+  } else { box.style.display='none'; }
+}
+
+// ── MO / EMPREITADA / MAT ───────────────
+function addMO(){
+  const t=$('mo-tipo').value.trim()||$('mo-tipo-sel').value;
+  const q=parseFloat($('mo-qtd').value), v=parseFloat($('mo-valor').value);
+  if(!t||t===''||isNaN(q)||isNaN(v)||q<=0||v<0){alert('Preencha tipo, quantidade e valor diário.');return}
+  orcAtual.maoDeObra.push({tipo:t,qtd:q,val:v,total:q*v});
+  $('mo-tipo').value='';$('mo-qtd').value='';$('mo-valor').value='';
+  $('mo-tipo-sel').selectedIndex=0;
+  $('preview-mo').style.display='none';
+  renderMO(); atualizarTotalMO();
+}
+
+function addEmpreitada(){
+  const desc=$('emp-desc').value.trim(), v=parseFloat($('emp-valor').value);
+  if(!desc||isNaN(v)||v<=0){alert('Preencha a descrição e o valor da empreitada.');return}
+  orcAtual.empreitadas.push({desc,total:v});
+  $('emp-desc').value='';$('emp-valor').value='';
+  $('preview-emp').style.display='none';
+  renderMO(); atualizarTotalMO();
+}
+
+function remMO(i){orcAtual.maoDeObra.splice(i,1);renderMO();atualizarTotalMO()}
+function remEmp(i){orcAtual.empreitadas.splice(i,1);renderMO();atualizarTotalMO()}
+function remMat(i){orcAtual.materiais.splice(i,1);renderMat();calcTotal()}
+
+function atualizarTotalMO(){
+  const tMO=orcAtual.maoDeObra.reduce((s,m)=>s+m.total,0);
+  const tEmp=orcAtual.empreitadas.reduce((s,e)=>s+e.total,0);
+  const tot=tMO+tEmp;
+  const box=$('total-mo-box');
+  if(tot>0){box.style.display='flex';$('total-mo-val').textContent=fmtR(tot);}
+  else{box.style.display='none';}
+}
+
+function addMat(){
+  const n=$('mat-nome').value.trim(),q=parseFloat($('mat-qtd').value),u=$('mat-un').value,v=parseFloat($('mat-valor').value);
+  if(!n||isNaN(q)||isNaN(v)||q<=0||v<0){alert('Preencha nome, quantidade e valor.');return}
+  orcAtual.materiais.push({nome:n,qtd:q,un:u,val:v,total:q*v});
+  $('mat-nome').value='';$('mat-qtd').value='';$('mat-valor').value='';
+  renderMat();calcTotal();
+}
+function renderMO(){
+  const el=$('lista-mo');
+  const moHTML = orcAtual.maoDeObra.map((m,i)=>`
+    <div class="item-lista">
+      <div class="item-lista-info">
+        <div class="item-lista-nome">👷 ${m.tipo}</div>
+        <div class="item-lista-detalhe">${m.qtd} dia(s) × ${fmtR(m.val)}</div>
+      </div>
+      <span class="item-lista-valor">${fmtR(m.total)}</span>
+      <button class="btn-remover" onclick="remMO(${i})">✕</button>
+    </div>`).join('');
+  const empHTML = orcAtual.empreitadas.map((e,i)=>`
+    <div class="item-lista" style="border-left:3px solid var(--laranja)">
+      <div class="item-lista-info">
+        <div class="item-lista-nome">🏗️ Empreitada</div>
+        <div class="item-lista-detalhe">${e.desc}</div>
+      </div>
+      <span class="item-lista-valor">${fmtR(e.total)}</span>
+      <button class="btn-remover" onclick="remEmp(${i})">✕</button>
+    </div>`).join('');
+  const total = moHTML+empHTML;
+  el.innerHTML = total || '<p style="font-size:13px;color:var(--texto-sec);margin-bottom:8px">Nenhum item ainda.</p>';
+}
+function renderMat(){
+  const el=$('lista-mat');
+  if(!orcAtual.materiais.length){el.innerHTML='<p style="font-size:13px;color:var(--texto-sec);margin-bottom:8px">Nenhum material ainda.</p>';return}
+  el.innerHTML=orcAtual.materiais.map((m,i)=>`
+    <div class="item-lista">
+      <div class="item-lista-info">
+        <div class="item-lista-nome">${m.nome}</div>
+        <div class="item-lista-detalhe">${m.qtd} ${m.un} · ${fmtR(m.val)}</div>
+      </div>
+      <span class="item-lista-valor">${fmtR(m.total)}</span>
+      <button class="btn-remover" onclick="remMat(${i})">✕</button>
+    </div>`).join('');
+}
+function calcTotal(){
+  const tMO=orcAtual.maoDeObra.reduce((s,m)=>s+m.total,0);
+  const tEmp=orcAtual.empreitadas.reduce((s,e)=>s+e.total,0);
+  const tMat=orcAtual.materiais.reduce((s,m)=>s+m.total,0);
+  const tot=tMO+tEmp+tMat;
+  const box=$('total-box');
+  if(tot>0||orcAtual.maoDeObra.length||orcAtual.empreitadas.length||orcAtual.materiais.length){
+    box.style.display='flex';
+    $('total-geral').textContent=fmtR(tot);
+    $('sub-mo').textContent=fmtR(tMO);
+    $('sub-emp').textContent=fmtR(tEmp);
+    $('sub-mat').textContent=fmtR(tMat);
+  } else { box.style.display='none'; }
+}
+
+// ── SALVAR ──────────────────────────────
+async function salvarOrc(){
+  if(!val1()){irEtapa1();return}
+  const btn=$('btn-salvar');btn.disabled=true;btn.innerHTML='<div class="spinner"></div> Salvando...';
+  const tMO=orcAtual.maoDeObra.reduce((s,m)=>s+m.total,0);
+  const tEmp=orcAtual.empreitadas.reduce((s,e)=>s+e.total,0);
+  const tMat=orcAtual.materiais.reduce((s,m)=>s+m.total,0);
+  const o={id:uid(),data:new Date().toLocaleDateString('pt-BR'),
+    cliente:{nome:$('cli-nome').value.trim(),tel:$('cli-tel').value.trim(),end:$('cli-end').value.trim()},
+    servico:{desc:$('serv-desc').value.trim(),prazo:$('serv-prazo').value,pgto:$('serv-pgto').value},
+    maoDeObra:[...orcAtual.maoDeObra],
+    empreitadas:[...orcAtual.empreitadas],
+    materiais:[...orcAtual.materiais],
+    totalMO:tMO,totalEmp:tEmp,totalMat:tMat,total:tMO+tEmp+tMat,sync:false};
+  orcs.unshift(o);salvarLocal();
+  if(sbClient){try{await sbUpsert(o);o.sync=true;salvarLocal()}catch(e){console.warn(e)}}
+  btn.disabled=false;btn.innerHTML='💾 Salvar Orçamento';
+  toast('✅ Salvo'+(o.sync?' e sincronizado!':'!'));resetarForm();mostrarTela('lista');
+}
+
+// ── STORAGE ─────────────────────────────
+function salvarLocal(){try{localStorage.setItem('mo_orcs',JSON.stringify(orcs))}catch(e){}}
+function carregarLocal(){try{const d=localStorage.getItem('mo_orcs');if(d)orcs=JSON.parse(d)}catch(e){}}
+
+// ── SUPABASE ────────────────────────────
+function conectarSB(){
+  const url=$('sb-url').value.trim(),key=$('sb-key').value.trim();
+  if(!url||!key){alert('Preencha URL e chave.');return}
+  try{
+    sbClient=supabase.createClient(url,key);
+    localStorage.setItem('sb_url',url);localStorage.setItem('sb_key',key);
+    setSBStatus('✅ Conectado! Orçamentos serão salvos na nuvem.','cs-ok');
+    $('sql-box').style.display='block';
+    setStatusHeader(true);toast('☁️ Supabase conectado!');
+  }catch(e){setSBStatus('❌ Erro: '+e.message,'cs-erro')}
+}
+function setSBStatus(msg,cls){const el=$('sb-status');el.className='config-status '+cls;el.textContent=msg;el.style.display='block'}
+async function sbUpsert(o){if(!sbClient)return;const{error}=await sbClient.from('orcamentos').upsert({id:o.id,cliente_nome:o.cliente.nome,cliente_tel:o.cliente.tel,cliente_end:o.cliente.end,servico_desc:o.servico.desc,servico_prazo:o.servico.prazo,servico_pgto:o.servico.pgto,total_mo:o.totalMO,total_mat:o.totalMat,total:o.total,mao_de_obra:JSON.stringify(o.maoDeObra),materiais:JSON.stringify(o.materiais)});if(error)throw error}
+async function syncTodos(){if(!sbClient){toast('⚠️ Configure o Supabase em ⚙️ Config primeiro.');return}const btn=$('btn-sync');btn.textContent='⏳';btn.disabled=true;let ok=0,err=0;for(const o of orcs.filter(x=>!x.sync)){try{await sbUpsert(o);o.sync=true;ok++}catch(e){err++}}salvarLocal();renderLista();btn.textContent='☁️ Sync';btn.disabled=false;toast(`☁️ ${ok} sincronizado(s)${err?', '+err+' com erro':''}.`)}
+function setStatusHeader(on){$('status-dot').className='status-dot'+(on?'':' offline');$('status-texto').textContent=on?'Nuvem':'Local'}
+
+// ── RENDER LISTA ────────────────────────
+function renderLista(){
+  const el=$('lista-orcamentos'),info=$('contagem-orc');
+  if(!orcs.length){info.textContent='0 orçamentos';el.innerHTML='<div class="empty-state"><div class="empty-icon">📋</div><h3>Nenhum orçamento ainda</h3><p>Clique em "+ Novo" para criar o primeiro.</p></div>';return}
+  info.textContent=orcs.length+' orçamento(s)';
+  el.innerHTML=orcs.map(o=>`<div class="card-orc" onclick="abrirOrc('${o.id}')"><div class="card-orc-top"><div class="card-orc-nome">👤 ${o.cliente.nome}</div><div class="card-orc-valor">${fmtR(o.total)}</div></div><div class="card-orc-desc">🏗️ ${o.servico.desc.substring(0,90)}${o.servico.desc.length>90?'...':''}</div><div class="card-orc-rodape"><span>📅 ${o.data}</span><span class="badge badge-laranja">${o.servico.pgto}</span><span class="badge ${o.sync?'badge-sync':'badge-local'}">${o.sync?'☁️ Nuvem':'💾 Local'}</span></div></div>`).join('');
+}
+
+// ── MODAL ORC ───────────────────────────
+function abrirOrc(id){
+  const o=orcs.find(x=>x.id===id);if(!o)return;
+  orcSel=o;
+  const prazo=o.servico.prazo?new Date(o.servico.prazo+'T12:00').toLocaleDateString('pt-BR'):'A combinar';
+  let html=`<div style="background:var(--azul);color:white;border-radius:10px;padding:14px 16px;margin-bottom:14px"><div style="font-size:11px;opacity:.75;margin-bottom:4px">VALOR TOTAL</div><div style="font-size:26px;font-weight:800">${fmtR(o.total)}</div><div style="font-size:12px;opacity:.7;margin-top:4px">Mão de obra: ${fmtR(o.totalMO)} · Materiais: ${fmtR(o.totalMat)}</div></div><p style="font-size:14px;margin-bottom:6px"><strong>📱 ${o.cliente.tel||'Sem telefone'}</strong></p>${o.cliente.end?`<p style="font-size:13px;color:var(--texto-sec);margin-bottom:12px">📍 ${o.cliente.end}</p>`:''}<div style="font-size:13px;background:var(--cinza-bg);padding:12px;border-radius:8px;margin-bottom:12px;line-height:1.6">${o.servico.desc}</div><p style="font-size:13px;margin-bottom:14px"><strong>Prazo:</strong> ${prazo} · <strong>Pgto:</strong> ${o.servico.pgto}</p>`;
+  if(o.maoDeObra.length){html+=`<div style="font-size:13px;font-weight:700;color:var(--azul);margin-bottom:8px">👷 Mão de Obra</div>`;o.maoDeObra.forEach(m=>{html+=`<div class="item-lista" style="margin-bottom:6px"><div class="item-lista-info"><div class="item-lista-nome">${m.tipo}</div><div class="item-lista-detalhe">${m.qtd}× · ${fmtR(m.val)}</div></div><span class="item-lista-valor">${fmtR(m.total)}</span></div>`})}
+  if(o.materiais.length){html+=`<div style="font-size:13px;font-weight:700;color:var(--azul);margin:14px 0 8px">🧱 Materiais</div>`;o.materiais.forEach(m=>{html+=`<div class="item-lista" style="margin-bottom:6px"><div class="item-lista-info"><div class="item-lista-nome">${m.nome}</div><div class="item-lista-detalhe">${m.qtd} ${m.un} · ${fmtR(m.val)}</div></div><span class="item-lista-valor">${fmtR(m.total)}</span></div>`})}
+  html+=`<div style="display:grid;gap:10px;margin-top:18px"><button class="btn btn-azul" onclick="abrirContrato()">📄 Gerar Contrato / Assinar</button><button class="btn btn-verde" onclick="wppModal()">📱 Enviar pelo WhatsApp</button><button class="btn btn-laranja" onclick="pdfModal()">📄 Baixar PDF</button><button style="background:#FEE2E2;color:#B91C1C;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;width:100%;font-family:inherit" onclick="excluirOrc('${id}')">🗑️ Excluir</button></div>`;
+  $('modal-titulo').textContent='📋 '+o.cliente.nome;$('modal-conteudo').innerHTML=html;$('modal-overlay').style.display='block';
+}
+function fecharModal(){$('modal-overlay').style.display='none'}
+function fecharModalFundo(e){if(e.target===$('modal-overlay'))fecharModal()}
+function excluirOrc(id){if(!confirm('Excluir este orçamento?'))return;orcs=orcs.filter(o=>o.id!==id);salvarLocal();fecharModal();renderLista()}
+function abrirContrato(){fecharModal();mostrarTela('contrato');$('sem-orc-sel').style.display='none';$('cont-conteudo').style.display='block';$('area-contrato').style.display='none';const p=carregarPrefsObj();if(p.nome)$('prof-nome').value=p.nome;if(p.cpf)$('prof-cpf').value=p.cpf;if(p.tel)$('prof-tel').value=p.tel;setTimeout(initPads,100)}
+function wppModal(){fecharModal();enviarWpp()}
+function pdfModal(){abrirContrato();setTimeout(()=>gerarPDF(false),300)}
+
+// ── TABS CONTRATO ───────────────────────
+function mudarTab(tab){
+  $('tab-cont').classList.toggle('ativo',tab==='cont');
+  $('tab-ass').classList.toggle('ativo',tab==='ass');
+  $('painel-cont').style.display=tab==='cont'?'block':'none';
+  $('painel-ass').style.display=tab==='ass'?'block':'none';
+  if(tab==='ass'){
+    // Delay maior para garantir que o DOM está visível e tem tamanho real
+    setTimeout(()=>{ initPads(); },150);
+  }
+}
+
+// ── GERAR CONTRATO HTML ─────────────────
+function gerarContratoHTML(){
+  const o=orcSel;if(!o)return;
+  const pN=$('prof-nome').value.trim()||'[PROFISSIONAL]',pC=$('prof-cpf').value.trim()||'',pT=$('prof-tel').value.trim()||'';
+  const prazo=o.servico.prazo?new Date(o.servico.prazo+'T12:00').toLocaleDateString('pt-BR'):'a combinar';
+  const hoje=new Date().toLocaleDateString('pt-BR');
+  const moT=(o.maoDeObra||[]).map(m=>`&bull; ${m.tipo}: ${m.qtd} dia(s) &times; ${fmtR(m.val)} = <strong>${fmtR(m.total)}</strong>`).join('<br>');
+  const empT=(o.empreitadas||[]).map(e=>`&bull; Empreitada — ${e.desc}: <strong>${fmtR(e.total)}</strong>`).join('<br>');
+  const matT=(o.materiais||[]).map(m=>`&bull; ${m.nome}: ${m.qtd} ${m.un} &times; ${fmtR(m.val)} = <strong>${fmtR(m.total)}</strong>`).join('<br>');
+  const aProfHTML=assinSalva.prof
+    ?`<img src="${assinSalva.prof}" style="max-height:70px;max-width:100%;margin-bottom:4px">`
+    :`<div style="border-top:1.5px solid #444;height:55px;margin-bottom:6px"></div>`;
+  const aCliHTML=assinSalva.cli
+    ?`<img src="${assinSalva.cli}" style="max-height:70px;max-width:100%;margin-bottom:4px">`
+    :`<div style="border-top:1.5px solid #444;height:55px;margin-bottom:6px"></div>`;
+  $('texto-contrato').innerHTML=`
+    <h2>CONTRATO DE PRESTA&Ccedil;&Atilde;O DE SERVI&Ccedil;OS</h2>
+    <p class="c-sub">Obra: ${o.cliente.nome} &mdash; ${hoje}</p>
+    <p><strong>CONTRATADO:</strong><br>${pN}${pC?', CPF: '+pC:''}${pT?', Tel: '+pT:''}.</p>
+    <p><strong>CONTRATANTE:</strong><br>${o.cliente.nome}${o.cliente.tel?', Tel: '+o.cliente.tel:''}${o.cliente.end?'<br>Local: '+o.cliente.end:''}.</p>
+    <p><strong>CL&Aacute;USULA 1 – DO OBJETO</strong><br>${o.servico.desc}</p>
+    ${moT?`<p><strong>M&atilde;o de obra (di&aacute;ria):</strong><br>${moT}</p>`:''}
+    ${empT?`<p><strong>Empreitada:</strong><br>${empT}</p>`:''}
+    ${matT?`<p><strong>Materiais:</strong><br>${matT}</p>`:''}
+    <p><strong>CL&Aacute;USULA 2 – VALOR E PAGAMENTO</strong><br>
+    Valor total: <strong>${fmtR(o.total)}</strong>
+    ${(o.totalMO||0)>0?'(M&atilde;o de obra: '+fmtR(o.totalMO)+')':''} 
+    ${(o.totalEmp||0)>0?' (Empreitada: '+fmtR(o.totalEmp)+')':''}
+    ${(o.totalMat||0)>0?' (Materiais: '+fmtR(o.totalMat)+')':''}.<br>
+    Pagamento: <strong>${o.servico.pgto}</strong>.</p>
+    <p><strong>CL&Aacute;USULA 3 – PRAZO</strong><br>Prazo estimado: <strong>${prazo}</strong>. Ajust&aacute;vel por imprevistos ou mudan&ccedil;as de escopo.</p>
+    <p><strong>CL&Aacute;USULA 4 – SERVI&Ccedil;OS EXTRAS</strong><br>Servi&ccedil;os n&atilde;o previstos ser&atilde;o cobrados &agrave; parte, com or&ccedil;amento aprovado antes da execu&ccedil;&atilde;o.</p>
+    <p><strong>CL&Aacute;USULA 5 – RESPONSABILIDADES</strong><br>O CONTRATADO garante qualidade na execu&ccedil;&atilde;o. O CONTRATANTE garante acesso &agrave; obra e materiais acordados.</p>
+    <p><strong>CL&Aacute;USULA 6 – RESCIS&Atilde;O</strong><br>Desistindo ap&oacute;s o in&iacute;cio, ser&atilde;o cobrados os servi&ccedil;os executados at&eacute; a data.</p>
+    <p>Por estarem de acordo, assinam em duas vias.</p>
+    <p style="text-align:center;margin-top:8px">_____________________, ${hoje}</p>
+    <div class="assin-grid">
+      <div class="assin-campo">${aProfHTML}<div class="assin-label">${pN}<br>Contratado</div></div>
+      <div class="assin-campo">${aCliHTML}<div class="assin-label">${o.cliente.nome}<br>Contratante</div></div>
+    </div>`;
+  $('area-contrato').style.display='block';
+  $('area-contrato').scrollIntoView({behavior:'smooth'});
+}
+
+// ── ASSINATURA DIGITAL ──────────────────
+function initPads(){
+  ['prof','cli'].forEach(tipo=>{
+    const canvas=$('canvas-'+tipo);
+    if(!canvas) return;
+    const wrapW = canvas.parentElement ? canvas.parentElement.offsetWidth : 300;
+    // Reinicializar se tamanho mudou ou não foi inicializado
+    if(canvas._init && canvas._lastW === wrapW) return;
+    // Destruir pad anterior
+    if(pads[tipo]){ try{ pads[tipo].off(); }catch(e){} pads[tipo]=null; }
+    // Definir tamanho real do canvas com ratio de tela
+    const ratio = Math.max(window.devicePixelRatio||1,1);
+    const w = wrapW || 300;
+    const h = 130;
+    canvas.width  = Math.floor(w * ratio);
+    canvas.height = Math.floor(h * ratio);
+    canvas.style.width  = w + 'px';
+    canvas.style.height = h + 'px';
+    canvas.getContext('2d').scale(ratio, ratio);
+    pads[tipo] = new SignaturePad(canvas, {
+      backgroundColor: 'rgba(255,255,255,0)',
+      penColor: '#0D2D4F',
+      minWidth: 1.5,
+      maxWidth: 3.5,
+      velocityFilterWeight: 0.7,
+    });
+    canvas._init = true;
+    canvas._lastW = wrapW;
+    // Restaurar assinatura já salva
+    if(assinSalva[tipo]){
+      try{ pads[tipo].fromDataURL(assinSalva[tipo]); }catch(e){}
+    }
+  });
+}
+function limparPad(tipo){
+  if(pads[tipo]){ pads[tipo].clear(); }
+  assinSalva[tipo]=null;
+  $('ok-'+tipo).style.display='none';
+  toast('🗑️ Assinatura apagada.');
+}
+function salvarPad(tipo){
+  const p=pads[tipo];
+  if(!p||p.isEmpty()){ alert('Por favor, assine na área antes de salvar.'); return; }
+  assinSalva[tipo]=p.toDataURL('image/png');
+  $('ok-'+tipo).style.display='block';
+  toast('✅ Assinatura salva!');
+}
+
+// ── CONVERTER ASSINATURA PARA JPEG (fundo branco) ───────
+// O jsPDF não aceita PNG com transparência — converte para JPEG com fundo branco
+function assinaturaParaJPEG(dataURLpng) {
+  try {
+    const img = new Image();
+    img.src = dataURLpng;
+    const c = document.createElement('canvas');
+    // Tamanho fixo adequado para o PDF (300x100px)
+    c.width  = 300;
+    c.height = 100;
+    const ctx = c.getContext('2d');
+    // Fundo BRANCO obrigatório
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, c.width, c.height);
+    // Desenha a assinatura por cima
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.95);
+  } catch(e) {
+    console.warn('Erro ao converter assinatura:', e);
+    return null;
+  }
+}
+
+// ── GERAR PDF ───────────────────────────
+function gerarPDF(comAssin) {
+  const o = orcSel;
+  if (!o) { alert('Nenhum orçamento selecionado.'); return; }
+  if (!window.jspdf) { alert('PDF ainda carregando. Aguarde um momento e tente novamente.'); return; }
+
+  const { jsPDF } = window.jspdf;
+  const pdf  = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+  const larg = 210, marg = 20, liq = 170;
+  let y = 20;
+  const lh = 6.5;
+
+  const pN = ($('prof-nome') ? $('prof-nome').value.trim() : '') || '[PROFISSIONAL]';
+  const pC = ($('prof-cpf')  ? $('prof-cpf').value.trim()  : '') || '';
+  const pT = ($('prof-tel')  ? $('prof-tel').value.trim()  : '') || '';
+  const prazo = o.servico.prazo
+    ? new Date(o.servico.prazo + 'T12:00').toLocaleDateString('pt-BR')
+    : 'A combinar';
+  const hoje = new Date().toLocaleDateString('pt-BR');
+
+  // Helpers
+  function chk(h) { if (y + h > 275) { pdf.addPage(); y = 20; } }
+  function addTxt(txt, bold, sz, cor) {
+    pdf.setFont('helvetica', bold ? 'bold' : 'normal');
+    pdf.setFontSize(sz || 9);
+    cor ? pdf.setTextColor(...cor) : pdf.setTextColor(26, 26, 26);
+    const ls = pdf.splitTextToSize(txt, liq);
+    chk(ls.length * lh);
+    ls.forEach(l => { pdf.text(l, marg, y); y += lh; });
+  }
+  function linha() {
+    pdf.setDrawColor(210, 210, 205);
+    pdf.line(marg, y, larg - marg, y);
+    y += 4;
+  }
+
+  // ── CABEÇALHO ──
+  pdf.setFillColor(13, 45, 79);
+  pdf.rect(0, 0, 210, 18, 'F');
+  pdf.setFillColor(232, 86, 10);
+  pdf.rect(0, 0, 5, 18, 'F');
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(15);
+  pdf.setTextColor(255, 255, 255);
+  pdf.text('MESTRE DE OBRAS', 14, 11);
+  pdf.setFontSize(8);
+  pdf.setFont('helvetica', 'normal');
+  pdf.text('Contrato de Prestação de Serviços', 14, 16);
+  y = 28;
+
+  // ── TÍTULO ──
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(13);
+  pdf.setTextColor(13, 45, 79);
+  pdf.text('CONTRATO DE PRESTAÇÃO DE SERVIÇOS', larg / 2, y, { align: 'center' });
+  y += 7;
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(9);
+  pdf.setTextColor(100, 100, 100);
+  pdf.text('Obra: ' + o.cliente.nome + '  —  Emitido em ' + hoje, larg / 2, y, { align: 'center' });
+  y += 6;
+  linha();
+
+  // ── PARTES ──
+  addTxt('CONTRATADO (Prestador de Serviços):', true);
+  addTxt(pN + (pC ? ', CPF: ' + pC : '') + (pT ? ', Tel: ' + pT : '') + '.');
+  y += 2;
+  addTxt('CONTRATANTE (Cliente):', true);
+  addTxt(o.cliente.nome
+    + (o.cliente.tel ? ', Tel: ' + o.cliente.tel : '')
+    + (o.cliente.end ? '\nEndereço da obra: ' + o.cliente.end : '') + '.');
+  y += 3;
+  linha();
+
+  // ── MÃO DE OBRA ──
+  const moList  = o.maoDeObra  || [];
+  const empList = o.empreitadas || [];
+  const matList = o.materiais   || [];
+
+  if (moList.length) {
+    addTxt('MÃO DE OBRA (diária):', true);
+    moList.forEach(m => addTxt(
+      '  • ' + m.tipo + ': ' + m.qtd + ' dia(s) × R$ ' +
+      m.val.toFixed(2).replace('.', ',') + ' = R$ ' + m.total.toFixed(2).replace('.', ',')
+    ));
+    y += 2;
+  }
+  if (empList.length) {
+    addTxt('EMPREITADA:', true);
+    empList.forEach(e => addTxt('  • ' + e.desc + ': R$ ' + e.total.toFixed(2).replace('.', ',')));
+    y += 2;
+  }
+  if (matList.length) {
+    addTxt('MATERIAIS:', true);
+    matList.forEach(m => addTxt(
+      '  • ' + m.nome + ': ' + m.qtd + ' ' + m.un + ' × R$ ' +
+      m.val.toFixed(2).replace('.', ',') + ' = R$ ' + m.total.toFixed(2).replace('.', ',')
+    ));
+    y += 2;
+  }
+
+  // ── TOTAL BOX ──
+  chk(18);
+  pdf.setFillColor(13, 45, 79);
+  pdf.roundedRect(marg, y, liq, 16, 3, 3, 'F');
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(12);
+  pdf.setTextColor(255, 255, 255);
+  pdf.text('VALOR TOTAL: R$ ' + o.total.toFixed(2).replace('.', ','), marg + liq / 2, y + 7, { align: 'center' });
+  pdf.setFontSize(8);
+  pdf.setFont('helvetica', 'normal');
+  const subStr = [
+    moList.length  ? 'MO: R$ ' + (o.totalMO || 0).toFixed(2).replace('.', ',') : null,
+    empList.length ? 'Empreitada: R$ ' + (o.totalEmp || 0).toFixed(2).replace('.', ',') : null,
+    matList.length ? 'Mat: R$ ' + (o.totalMat || 0).toFixed(2).replace('.', ',') : null,
+  ].filter(Boolean).join('   |   ');
+  if (subStr) pdf.text(subStr, marg + liq / 2, y + 13, { align: 'center' });
+  y += 20;
+  linha();
+
+  // ── CLÁUSULAS ──
+  const clausulas = [
+    ['CLÁUSULA 1 – DO OBJETO',
+      'O CONTRATADO obriga-se a executar os seguintes serviços: ' + o.servico.desc],
+    ['CLÁUSULA 2 – DO VALOR E FORMA DE PAGAMENTO',
+      'O valor total pelos serviços é de R$ ' + o.total.toFixed(2).replace('.', ',') +
+      '. Forma de pagamento acordada: ' + o.servico.pgto + '.'],
+    ['CLÁUSULA 3 – DO PRAZO DE EXECUÇÃO',
+      'O prazo estimado para conclusão dos serviços é ' + prazo +
+      '. Poderá ser ajustado mediante acordo, em caso de imprevistos climáticos ou alterações solicitadas pelo CONTRATANTE.'],
+    ['CLÁUSULA 4 – DOS SERVIÇOS EXTRAS',
+      'Quaisquer serviços não descritos neste contrato serão cobrados à parte, mediante apresentação de novo orçamento e aprovação prévia pelo CONTRATANTE antes do início da execução.'],
+    ['CLÁUSULA 5 – DAS RESPONSABILIDADES',
+      'O CONTRATADO é responsável pela qualidade da execução dos serviços. O CONTRATANTE deve garantir acesso ao local da obra e fornecer os materiais acordados na data combinada.'],
+    ['CLÁUSULA 6 – DA RESCISÃO',
+      'Em caso de desistência por qualquer das partes após o início dos serviços, serão cobrados proporcionalmente os serviços já executados até a data da rescisão.'],
+  ];
+  clausulas.forEach(([t, c]) => {
+    chk(20);
+    addTxt(t, true, 9, [13, 45, 79]);
+    addTxt(c);
+    y += 2;
+  });
+
+  addTxt('Por estarem de pleno acordo com todas as cláusulas, as partes assinam o presente instrumento em duas vias de igual teor e forma.');
+  y += 6;
+
+  // ── ASSINATURAS ──
+  chk(52);
+  const cx  = marg;
+  const cx2 = marg + liq / 2 + 6;
+  const cw  = liq / 2 - 6;
+  const ch  = 32;
+
+  // INSERIR ASSINATURAS — convertendo para JPEG com fundo branco
+  if (comAssin && assinSalva.prof) {
+    try {
+      const jpegProf = assinaturaParaJPEG(assinSalva.prof);
+      if (jpegProf) {
+        pdf.addImage(jpegProf, 'JPEG', cx, y, cw, ch);
+      } else {
+        pdf.setDrawColor(180, 180, 175);
+        pdf.line(cx, y + ch, cx + cw, y + ch);
+      }
+    } catch(e) {
+      pdf.setDrawColor(180, 180, 175);
+      pdf.line(cx, y + ch, cx + cw, y + ch);
+    }
+  } else {
+    pdf.setDrawColor(180, 180, 175);
+    pdf.line(cx, y + ch, cx + cw, y + ch);
+  }
+
+  if (comAssin && assinSalva.cli) {
+    try {
+      const jpegCli = assinaturaParaJPEG(assinSalva.cli);
+      if (jpegCli) {
+        pdf.addImage(jpegCli, 'JPEG', cx2, y, cw, ch);
+      } else {
+        pdf.setDrawColor(180, 180, 175);
+        pdf.line(cx2, y + ch, cx2 + cw, y + ch);
+      }
+    } catch(e) {
+      pdf.setDrawColor(180, 180, 175);
+      pdf.line(cx2, y + ch, cx2 + cw, y + ch);
+    }
+  } else {
+    pdf.setDrawColor(180, 180, 175);
+    pdf.line(cx2, y + ch, cx2 + cw, y + ch);
+  }
+
+  y += ch + 4;
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(9);
+  pdf.setTextColor(85, 85, 80);
+  pdf.text(pN + '\nContratado — Prestador de Serviços', cx + cw / 2, y, { align: 'center' });
+  pdf.text(o.cliente.nome + '\nContratante — Cliente', cx2 + cw / 2, y, { align: 'center' });
+  y += 12;
+  pdf.setFontSize(8);
+  pdf.text('Local e data: ____________________________________________, ' + hoje, marg, y);
+
+  // ── RODAPÉ ──
+  pdf.setFillColor(13, 45, 79);
+  pdf.rect(0, 282, 210, 15, 'F');
+  pdf.setFillColor(232, 86, 10);
+  pdf.rect(0, 282, 5, 15, 'F');
+  pdf.setTextColor(255, 255, 255);
+  pdf.setFontSize(8);
+  pdf.text(
+    'Gerado pelo Mestre de Obras  ·  ' + hoje +
+    (comAssin && (assinSalva.prof || assinSalva.cli) ? '  ·  Documento com assinatura digital' : ''),
+    105, 291, { align: 'center' }
+  );
+
+  const nomeArq = 'contrato-' +
+    o.cliente.nome.replace(/\s+/g, '-').toLowerCase().replace(/[^a-z0-9-]/g, '') +
+    '-' + hoje.replace(/\//g, '-') + '.pdf';
+  pdf.save(nomeArq);
+  toast('📄 PDF gerado com sucesso!');
+}
+
+// ── WHATSAPP ────────────────────────────
+function enviarWpp(){
+  const o=orcSel;if(!o)return;
+  const pN=$('prof-nome')?$('prof-nome').value.trim():'';
+  const prazo=o.servico.prazo?new Date(o.servico.prazo+'T12:00').toLocaleDateString('pt-BR'):'A combinar';
+  let txt='📋 *ORÇAMENTO DE OBRA*\n';if(pN)txt+=`👷 ${pN}\n`;
+  txt+=`👤 ${o.cliente.nome}\n\n🏗️ *Serviço:*\n${o.servico.desc}\n\n`;
+  if(o.maoDeObra.length){txt+='👷 *Mão de Obra:*\n';o.maoDeObra.forEach(m=>{txt+=`• ${m.tipo}: ${m.qtd}x × R$${m.val.toFixed(2)} = R$${m.total.toFixed(2)}\n`});txt+='\n'}
+  if(o.materiais.length){txt+='🧱 *Materiais:*\n';o.materiais.forEach(m=>{txt+=`• ${m.nome}: ${m.qtd} ${m.un} × R$${m.val.toFixed(2)} = R$${m.total.toFixed(2)}\n`});txt+='\n'}
+  txt+=`💰 *TOTAL: R$ ${o.total.toFixed(2).replace('.',',')}*\n📅 ${prazo} · 💳 ${o.servico.pgto}\n\n_Extras cobrados à parte com novo orçamento._`;
+  const tel=o.cliente.tel?o.cliente.tel.replace(/\D/g,''):'';
+  window.open('https://wa.me/'+(tel?'55'+tel:'')+'?text='+encodeURIComponent(txt),'_blank');
+}
+
+// ── IMPRIMIR ────────────────────────────
+function imprimirContrato(){
+  const conteudo=$('texto-contrato').innerHTML;
+  $('print-zone').innerHTML=`<div style="font-family:Georgia,serif;font-size:13px;line-height:1.8;color:#1A1A1A;max-width:700px;margin:0 auto">${conteudo}</div>`;
+  window.print();
+}
+
+// ── PREFS ────────────────────────────────
+function salvarPrefs(){localStorage.setItem('mo_prefs',JSON.stringify({nome:$('pref-nome').value.trim(),cpf:$('pref-cpf').value.trim(),tel:$('pref-tel').value.trim(),pix:$('pref-pix')?$('pref-pix').value.trim():'',codigo:$('pref-codigo')?$('pref-codigo').value.trim().toUpperCase():'MESTRE2024'}));toast('✅ Dados salvos!')}
+function carregarPrefsObj(){try{return JSON.parse(localStorage.getItem('mo_prefs')||'{}')}catch(e){return{}}}
+function carregarPrefs(){
+  const p=carregarPrefsObj();
+  if($('pref-nome'))$('pref-nome').value=p.nome||'';if($('pref-cpf'))$('pref-cpf').value=p.cpf||'';if($('pref-tel'))$('pref-tel').value=p.tel||'';
+  if($('pref-pix'))$('pref-pix').value=p.pix||'';if($('pref-codigo'))$('pref-codigo').value=p.codigo||'MESTRE2024';
+  const u=localStorage.getItem('sb_url'),k=localStorage.getItem('sb_key');
+  if(u&&$('sb-url'))$('sb-url').value=u;if(k&&$('sb-key'))$('sb-key').value=k;
+  if(u&&k&&!sbClient){try{sbClient=supabase.createClient(u,k);setStatusHeader(true);$('sql-box').style.display='block'}catch(e){}}
+}
+
+// ── EXPORT JSON ─────────────────────────
+function exportarJSON(){const b=new Blob([JSON.stringify(orcs,null,2)],{type:'application/json'});const u=URL.createObjectURL(b);const a=Object.assign(document.createElement('a'),{href:u,download:'mestre-obras-'+new Date().toISOString().slice(0,10)+'.json'});a.click();URL.revokeObjectURL(u);toast('📦 Backup exportado!')}
+
+// ── TRIAL / PAYWALL ─────────────────────
+const TRIAL_DIAS = 7;
+const LIMITE_ORC_TRIAL = 3;
+
+function iniciarTrial() {
+  if (!localStorage.getItem('mo_install')) {
+    localStorage.setItem('mo_install', Date.now().toString());
+  }
+}
+
+function diasDeUso() {
+  const inst = parseInt(localStorage.getItem('mo_install') || Date.now());
+  return Math.floor((Date.now() - inst) / 86400000);
+}
+
+function diasRestantes() {
+  return Math.max(0, TRIAL_DIAS - diasDeUso());
+}
+
+function estaAtivo() {
+  const exp = localStorage.getItem('mo_expira');
+  if (exp && Date.now() < parseInt(exp)) return true;
+  return false;
+}
+
+function estaNoTrial() {
+  return !estaAtivo() && diasDeUso() < TRIAL_DIAS;
+}
+
+function podeUsarApp() {
+  return estaAtivo() || estaNoTrial();
+}
+
+function orcsDentroDoLimite() {
+  if (estaAtivo()) return true;
+  return orcs.length < LIMITE_ORC_TRIAL;
+}
+
+function verificarAcesso() {
+  iniciarTrial();
+  const dr = diasRestantes();
+  const banner = $('banner-trial');
+  if (estaAtivo()) {
+    if (banner) banner.style.display = 'none';
+    return;
+  }
+  if (estaNoTrial()) {
+    if (banner) {
+      banner.style.display = 'block';
+      $('banner-trial-titulo').textContent = dr === 1 ? '⚠️ Último dia de teste!' : `⏳ Teste grátis — ${dr} dia(s) restante(s)`;
+      $('banner-trial-sub').textContent = `Após ${TRIAL_DIAS} dias, você precisa assinar para criar novos orçamentos.`;
+    }
+    if (dr <= 1) setTimeout(() => mostrarPaywall(true), 1200);
+  } else {
+    mostrarPaywall(false);
+  }
+}
+
+function mostrarPaywall(aindaNoTrial) {
+  const pw = $('tela-paywall');
+  pw.style.display = 'block';
+  document.body.style.overflow = 'hidden';
+  const chave = (carregarPrefsObj().pix) || 'Configure em ⚙️ Config';
+  $('pw-chave-pix').textContent = chave;
+  $('pw-erro').style.display = 'none';
+  $('pw-codigo').value = '';
+  if (aindaNoTrial) {
+    $('pw-subtitulo').textContent = '⚠️ Último dia de teste!';
+    $('pw-dias-restantes').style.display = 'block';
+    $('pw-dias-txt').textContent = 'Você ainda pode usar hoje. Assine para não perder o acesso.';
+  } else {
+    $('pw-subtitulo').textContent = 'Seu período de teste terminou';
+    $('pw-dias-restantes').style.display = 'none';
+  }
+}
+
+function fecharPaywall() {
+  $('tela-paywall').style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+function ativarCodigo() {
+  const input = $('pw-codigo').value.trim().toUpperCase();
+  const codigoCorreto = (carregarPrefsObj().codigo || 'MESTRE2024').toUpperCase();
+  if (input === codigoCorreto) {
+    const expira = Date.now() + (30 * 86400000);
+    localStorage.setItem('mo_expira', expira.toString());
+    fecharPaywall();
+    verificarAcesso();
+    toast('🎉 App liberado por 30 dias! Obrigado!');
+  } else {
+    $('pw-erro').style.display = 'block';
+    $('pw-codigo').style.borderColor = '#FCA5A5';
+    setTimeout(() => { $('pw-erro').style.display = 'none'; $('pw-codigo').style.borderColor = ''; }, 3000);
+  }
+}
+
+function novoComVerificacao() {
+  if (!orcsDentroDoLimite()) {
+    mostrarPaywall(false);
+    return;
+  }
+  mostrarTela('novo'); resetarForm();
+}
+
+function simularFimTeste() {
+  localStorage.setItem('mo_install', (Date.now() - 8 * 86400000).toString());
+  localStorage.removeItem('mo_expira');
+  mostrarPaywall(false);
+}
+
+function resetarTrial() {
+  localStorage.setItem('mo_install', Date.now().toString());
+  localStorage.removeItem('mo_expira');
+  fecharPaywall();
+  verificarAcesso();
+  toast('🔄 Trial resetado! 7 dias grátis de novo.');
+}
+
+function liberarManual() {
+  const expira = Date.now() + (30 * 86400000);
+  localStorage.setItem('mo_expira', expira.toString());
+  fecharPaywall();
+  verificarAcesso();
+  toast('🔓 App liberado por 30 dias!');
+}
+
+// ── INIT ─────────────────────────────────
+carregarLocal();carregarPrefs();iniciarTrial();renderLista();verificarAcesso();
+</script>
+</body>
+</html>
