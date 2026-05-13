@@ -146,7 +146,7 @@ pre{white-space:pre-wrap;word-break:break-all}
   <button class="ativo" onclick="mostrarTela('lista')">📋 Orçamentos</button>
   <button onclick="mostrarTela('novo');resetarForm()">➕ Novo</button>
   <button onclick="mostrarTela('contrato')">📄 Contrato</button>
-  <button onclick="mostrarTela('config')">⚙️ Config</button>
+  <button onclick="abrirConfigSeguro()">⚙️ Config</button> <!-- ALTERAÇÃO AQUI -->
 </div>
 
 <!-- PAYWALL / BLOQUEIO -->
@@ -544,6 +544,18 @@ function mostrarTela(id){
   document.querySelectorAll('.nav button').forEach((b,i)=>b.classList.toggle('ativo',['lista','novo','contrato','config'][i]===id));
   if(id==='lista')renderLista();
   if(id==='config')carregarPrefs();
+}
+
+// ── ALTERAÇÃO: FUNÇÃO SEGURA PARA CONFIGURAÇÕES ──
+function abrirConfigSeguro() {
+  const senha = prompt("Acesso restrito. Digite a senha de administrador:");
+  
+  if (senha === "1425") {
+    mostrarTela('config');
+    toast("🔓 Acesso de Admin liberado.");
+  } else if (senha !== null && senha !== "") {
+    alert("❌ Senha incorreta. Acesso negado.");
+  }
 }
 
 // ── STEPS ───────────────────────────────
